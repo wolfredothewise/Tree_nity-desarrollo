@@ -2,3 +2,6 @@ build/
 server
 client
 unit_tests
+gitinette
+/fedora44/*
+/jammy/*
