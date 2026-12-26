@@ -5,51 +5,51 @@
 using treenity::ClientInfo;
 using treenity::ClientMap;
 
-static ClientInfo make(const std::string &id, std::uint32_t offset = 0) {
-	ClientInfo info;
-	info.id = id;
-	info.offset = offset;
-	return info;
+static ClientInfo make_client_information(const std::string &identifier, std::uint32_t offset = 0) {
+	ClientInfo client_information;
+	client_information.identifier = identifier;
+	client_information.offset = offset;
+	return client_information;
 }
 
 TEST(ClientMap, EmptyMap) {
-	ClientMap map;
-	EXPECT_EQ(map.size(), 0u);
-	EXPECT_EQ(map.find("nobody"), nullptr);
-	EXPECT_FALSE(map.erase("nobody"));
+	ClientMap client_map;
+	EXPECT_EQ(client_map.size(), 0u);
+	EXPECT_EQ(client_map.find("nobody"), nullptr);
+	EXPECT_FALSE(client_map.erase("nobody"));
 }
 
 TEST(ClientMap, UpsertReplaces) {
-	ClientMap map;
-	EXPECT_TRUE(map.upsert(make("a", 1)));
-	EXPECT_FALSE(map.upsert(make("a", 7)));
-	ASSERT_NE(map.find("a"), nullptr);
-	EXPECT_EQ(map.find("a")->offset, 7u);
-	EXPECT_EQ(map.size(), 1u);
+	ClientMap client_map;
+	EXPECT_TRUE(client_map.insert_or_replace(make_client_information("a", 1)));
+	EXPECT_FALSE(client_map.insert_or_replace(make_client_information("a", 7)));
+	ASSERT_NE(client_map.find("a"), nullptr);
+	EXPECT_EQ(client_map.find("a")->offset, 7u);
+	EXPECT_EQ(client_map.size(), 1u);
 }
 
 TEST(ClientMap, ChainedCollisions) {
-	ClientMap map(1, 1000.0); // one bucket: everything collides
-	for (const char *id : {"a", "b", "c"})
-		map.upsert(make(id));
-	EXPECT_TRUE(map.erase("b")); // middle of the chain
-	EXPECT_NE(map.find("a"), nullptr);
-	EXPECT_EQ(map.find("b"), nullptr);
-	EXPECT_NE(map.find("c"), nullptr);
-	EXPECT_EQ(map.size(), 2u);
+	ClientMap client_map(1, 1000.0); // one bucket: everything collides
+	for (const char *identifier : {"a", "b", "c"})
+		client_map.insert_or_replace(make_client_information(identifier));
+	EXPECT_TRUE(client_map.erase("b")); // middle of the chain
+	EXPECT_NE(client_map.find("a"), nullptr);
+	EXPECT_EQ(client_map.find("b"), nullptr);
+	EXPECT_NE(client_map.find("c"), nullptr);
+	EXPECT_EQ(client_map.size(), 2u);
 }
 
 TEST(ClientMap, GrowthKeepsEntriesAndPointers) {
-	ClientMap map(2);
-	map.upsert(make("first", 42));
-	ClientInfo *first = map.find("first");
-	for (std::uint32_t i = 0; i < 10000; ++i)
-		map.upsert(make("c" + std::to_string(i), i));
-	EXPECT_GT(map.bucketCount(), 10000u);
-	EXPECT_EQ(map.find("first"), first);
-	for (std::uint32_t i = 0; i < 10000; ++i) {
-		const ClientInfo *info = map.find("c" + std::to_string(i));
-		ASSERT_NE(info, nullptr);
-		EXPECT_EQ(info->offset, i);
+	ClientMap client_map(2);
+	client_map.insert_or_replace(make_client_information("first", 42));
+	ClientInfo *first = client_map.find("first");
+	for (std::uint32_t number = 0; number < 10000; ++number)
+		client_map.insert_or_replace(make_client_information("c" + std::to_string(number), number));
+	EXPECT_GT(client_map.bucket_count(), 10000u);
+	EXPECT_EQ(client_map.find("first"), first);
+	for (std::uint32_t number = 0; number < 10000; ++number) {
+		const ClientInfo *client_information = client_map.find("c" + std::to_string(number));
+		ASSERT_NE(client_information, nullptr);
+		EXPECT_EQ(client_information->offset, number);
 	}
 }

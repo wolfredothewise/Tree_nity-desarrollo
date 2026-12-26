@@ -5,63 +5,63 @@
 
 namespace treenity {
 
-ClientMap::ClientMap(std::size_t buckets, double max_load)
-	: buckets_(buckets ? buckets : 1), max_load_(max_load) {}
+ClientMap::ClientMap(std::size_t initial_bucket_count, double maximum_load_factor)
+	: bucket_list_(initial_bucket_count ? initial_bucket_count : 1), maximum_load_factor_(maximum_load_factor) {}
 
 // Unlinks chains iteratively so a long chain cannot overflow the stack.
 ClientMap::~ClientMap() {
-	for (auto &head : buckets_)
+	for (auto &head : bucket_list_)
 		while (head)
 			head = std::move(head->next);
 }
 
-// FNV-1a, 64 bits: short, fast and well spread for small ASCII ids.
-std::size_t ClientMap::hash(const std::string &id) {
-	std::uint64_t h = 14695981039346656037ULL;
-	for (unsigned char c : id) {
-		h ^= c;
-		h *= 1099511628211ULL;
+// FNV-1a, 64 bits: short, fast and well spread for small ASCII identifiers.
+std::size_t ClientMap::compute_hash(const std::string &identifier) {
+	std::uint64_t hash_value = 14695981039346656037ULL;
+	for (unsigned char character : identifier) {
+		hash_value ^= character;
+		hash_value *= 1099511628211ULL;
 	}
-	return static_cast<std::size_t>(h);
+	return static_cast<std::size_t>(hash_value);
 }
 
-std::size_t ClientMap::index(const std::string &id) const {
-	return hash(id) % buckets_.size();
+std::size_t ClientMap::bucket_index(const std::string &identifier) const {
+	return compute_hash(identifier) % bucket_list_.size();
 }
 
-const ClientInfo *ClientMap::find(const std::string &id) const {
-	for (const Node *n = buckets_[index(id)].get(); n; n = n->next.get())
-		if (n->info.id == id)
-			return &n->info;
+const ClientInfo *ClientMap::find(const std::string &identifier) const {
+	for (const Node *current_node = bucket_list_[bucket_index(identifier)].get(); current_node; current_node = current_node->next.get())
+		if (current_node->client_information.identifier == identifier)
+			return &current_node->client_information;
 	return nullptr;
 }
 
-ClientInfo *ClientMap::find(const std::string &id) {
-	return const_cast<ClientInfo *>(std::as_const(*this).find(id));
+ClientInfo *ClientMap::find(const std::string &identifier) {
+	return const_cast<ClientInfo *>(std::as_const(*this).find(identifier));
 }
 
-bool ClientMap::upsert(const ClientInfo &info) {
-	if (ClientInfo *existing = find(info.id)) {
-		*existing = info;
+bool ClientMap::insert_or_replace(const ClientInfo &client_information) {
+	if (ClientInfo *existing_client = find(client_information.identifier)) {
+		*existing_client = client_information;
 		return false;
 	}
-	if (size_ + 1 > static_cast<double>(buckets_.size()) * max_load_)
-		grow();
+	if (stored_client_count_ + 1 > static_cast<double>(bucket_list_.size()) * maximum_load_factor_)
+		grow_bucket_list();
 	auto node = std::make_unique<Node>();
-	node->info = info;
-	auto &head = buckets_[index(info.id)];
+	node->client_information = client_information;
+	auto &head = bucket_list_[bucket_index(client_information.identifier)];
 	node->next = std::move(head);
 	head = std::move(node);
-	++size_;
+	++stored_client_count_;
 	return true;
 }
 
-bool ClientMap::erase(const std::string &id) {
-	std::unique_ptr<Node> *link = &buckets_[index(id)];
+bool ClientMap::erase(const std::string &identifier) {
+	std::unique_ptr<Node> *link = &bucket_list_[bucket_index(identifier)];
 	while (*link) {
-		if ((*link)->info.id == id) {
+		if ((*link)->client_information.identifier == identifier) {
 			*link = std::move((*link)->next);
-			--size_;
+			--stored_client_count_;
 			return true;
 		}
 		link = &(*link)->next;
@@ -70,16 +70,16 @@ bool ClientMap::erase(const std::string &id) {
 }
 
 // Doubles the table and relinks the same nodes, so pointers stay valid.
-void ClientMap::grow() {
-	std::vector<std::unique_ptr<Node>> old(buckets_.size() * 2);
-	old.swap(buckets_);
-	for (auto &head : old) {
+void ClientMap::grow_bucket_list() {
+	std::vector<std::unique_ptr<Node>> previous_bucket_list(bucket_list_.size() * 2);
+	previous_bucket_list.swap(bucket_list_);
+	for (auto &head : previous_bucket_list) {
 		while (head) {
 			std::unique_ptr<Node> node = std::move(head);
 			head = std::move(node->next);
-			auto &dst = buckets_[index(node->info.id)];
-			node->next = std::move(dst);
-			dst = std::move(node);
+			auto &destination_head = bucket_list_[bucket_index(node->client_information.identifier)];
+			node->next = std::move(destination_head);
+			destination_head = std::move(node);
 		}
 	}
 }

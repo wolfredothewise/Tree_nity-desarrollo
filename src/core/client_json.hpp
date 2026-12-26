@@ -7,6 +7,6 @@
 namespace treenity {
 
 // Output of the info subcommand, without trailing newline.
-std::string toJson(const ClientInfo &info);
+std::string client_information_to_json(const ClientInfo &client_information);
 
 } // namespace treenity

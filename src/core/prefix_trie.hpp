@@ -12,8 +12,8 @@ namespace treenity {
 // Not thread-safe: the owner must lock around every access.
 class PrefixTrie {
 public:
-	void insert(const std::string &prefix, const std::string &client_id);
-	bool remove(const std::string &prefix, const std::string &client_id);
+	void insert(const std::string &prefix, const std::string &client_identifier);
+	bool remove(const std::string &prefix, const std::string &client_identifier);
 	// Every consumer whose prefix is a prefix of key.
 	std::vector<std::string> match(const std::string &key) const;
 	bool empty() const;
@@ -24,8 +24,8 @@ private:
 		std::set<std::string> clients;
 	};
 
-	std::set<std::string> wildcard_; // empty prefix, never walks the tree
-	Node root_;
+	std::set<std::string> wildcard_clients_; // empty prefix, never walks the tree
+	Node root_node_;
 };
 
 } // namespace treenity

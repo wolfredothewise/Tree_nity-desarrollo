@@ -4,29 +4,29 @@
 
 namespace treenity {
 
-static std::string quote(const std::string &s) {
-	std::string out = "\"";
-	for (unsigned char c : s) {
-		if (c == '"' || c == '\\') {
-			out += '\\';
-			out += static_cast<char>(c);
-		} else if (c < 0x20) {
-			char buf[7];
-			std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned>(c));
-			out += buf;
+static std::string quote_json_string(const std::string &text) {
+	std::string result = "\"";
+	for (unsigned char character : text) {
+		if (character == '"' || character == '\\') {
+			result += '\\';
+			result += static_cast<char>(character);
+		} else if (character < 0x20) {
+			char escape_buffer[7];
+			std::snprintf(escape_buffer, sizeof(escape_buffer), "\\u%04x", static_cast<unsigned>(character));
+			result += escape_buffer;
 		} else {
-			out += static_cast<char>(c);
+			result += static_cast<char>(character);
 		}
 	}
-	return out + '"';
+	return result + '"';
 }
 
-std::string toJson(const ClientInfo &info) {
-	return "{\"client\":" + quote(info.id) +
-		",\"topic\":" + quote(info.topic) +
-		",\"offset\":" + std::to_string(info.offset) +
-		",\"prefix\":" + quote(info.prefix) +
-		",\"ipc\":" + quote(info.ipc_path) + "}";
+std::string client_information_to_json(const ClientInfo &client_information) {
+	return "{\"client\":" + quote_json_string(client_information.identifier) +
+		",\"topic\":" + quote_json_string(client_information.topic) +
+		",\"offset\":" + std::to_string(client_information.offset) +
+		",\"prefix\":" + quote_json_string(client_information.prefix) +
+		",\"ipc\":" + quote_json_string(client_information.inter_process_communication_path) + "}";
 }
 
 } // namespace treenity
