@@ -6,7 +6,9 @@
 namespace treenity {
 
 ClientMap::ClientMap(std::size_t initial_bucket_count, double maximum_load_factor)
-	: bucket_list_(initial_bucket_count ? initial_bucket_count : 1), maximum_load_factor_(maximum_load_factor) {}
+	: bucket_list_(initial_bucket_count ? initial_bucket_count : 1),
+	// A factor of zero or less would double the table on every insertion.
+	maximum_load_factor_(maximum_load_factor > 0.0 ? maximum_load_factor : 0.75) {}
 
 // Unlinks chains iteratively so a long chain cannot overflow the stack.
 ClientMap::~ClientMap() {
@@ -40,10 +42,12 @@ ClientInfo *ClientMap::find(const std::string &identifier) {
 	return const_cast<ClientInfo *>(std::as_const(*this).find(identifier));
 }
 
-bool ClientMap::insert_or_replace(const ClientInfo &client_information) {
+InsertionResult ClientMap::insert_or_replace(const ClientInfo &client_information) {
+	if (!is_valid_name(client_information.identifier) || !is_valid_name(client_information.topic))
+		return InsertionResult::rejected;
 	if (ClientInfo *existing_client = find(client_information.identifier)) {
 		*existing_client = client_information;
-		return false;
+		return InsertionResult::replaced;
 	}
 	if (stored_client_count_ + 1 > static_cast<double>(bucket_list_.size()) * maximum_load_factor_)
 		grow_bucket_list();
@@ -53,7 +57,7 @@ bool ClientMap::insert_or_replace(const ClientInfo &client_information) {
 	node->next = std::move(head);
 	head = std::move(node);
 	++stored_client_count_;
-	return true;
+	return InsertionResult::inserted;
 }
 
 bool ClientMap::erase(const std::string &identifier) {

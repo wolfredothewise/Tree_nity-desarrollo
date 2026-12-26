@@ -11,6 +11,8 @@ namespace treenity {
 
 // Hashmap client_identifier -> ClientInfo with separate chaining.
 // Not thread-safe: the owner must lock around every access.
+enum class InsertionResult { inserted, replaced, rejected };
+
 class ClientMap {
 public:
 	explicit ClientMap(std::size_t initial_bucket_count = 16, double maximum_load_factor = 0.75);
@@ -18,8 +20,8 @@ public:
 	ClientMap(const ClientMap &) = delete;
 	ClientMap &operator=(const ClientMap &) = delete;
 
-	// Returns true if inserted, false if an existing entry was replaced.
-	bool insert_or_replace(const ClientInfo &client_information);
+	// Rejects an invalid client or topic name and stores nothing.
+	[[nodiscard]] InsertionResult insert_or_replace(const ClientInfo &client_information);
 	// nullptr if absent. The pointer stays valid until that identifier is erased.
 	ClientInfo *find(const std::string &identifier);
 	const ClientInfo *find(const std::string &identifier) const;

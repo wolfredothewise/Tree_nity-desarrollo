@@ -14,6 +14,24 @@ namespace treenity {
 /// Maximum size of key + value in bytes, excluding metadata.
 constexpr std::size_t maximum_payload_size = 1024;
 
+/// Maximum length of a client or topic name.
+constexpr std::size_t maximum_name_length = 32;
+
+/// True if the name matches ^[a-zA-Z0-9_.-]{1,32}$.
+inline bool is_valid_name(const std::string &name) {
+	if (name.empty() || name.size() > maximum_name_length)
+		return false;
+	for (char character : name) {
+		const bool is_allowed = (character >= 'a' && character <= 'z') ||
+			(character >= 'A' && character <= 'Z') ||
+			(character >= '0' && character <= '9') ||
+			character == '_' || character == '.' || character == '-';
+		if (!is_allowed)
+			return false;
+	}
+	return true;
+}
+
 /// A message stored in a topic.
 struct Message {
 	/// Position within the topic, assigned by the server, starting at 0.

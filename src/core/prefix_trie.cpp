@@ -4,10 +4,13 @@
 
 namespace treenity {
 
-void PrefixTrie::insert(const std::string &prefix, const std::string &client_identifier) {
+bool PrefixTrie::insert(const std::string &prefix, const std::string &client_identifier) {
+	// Bounding the depth also bounds the recursion that frees the nodes.
+	if (prefix.size() > maximum_payload_size || !is_valid_name(client_identifier))
+		return false;
 	if (prefix.empty()) {
 		wildcard_clients_.insert(client_identifier);
-		return;
+		return true;
 	}
 	Node *node = &root_node_;
 	for (char character : prefix) {
@@ -17,6 +20,7 @@ void PrefixTrie::insert(const std::string &prefix, const std::string &client_ide
 		node = child.get();
 	}
 	node->clients.insert(client_identifier);
+	return true;
 }
 
 bool PrefixTrie::remove(const std::string &prefix, const std::string &client_identifier) {

@@ -6,13 +6,16 @@
 #include <string>
 #include <vector>
 
+#include "contracts.hpp"
+
 namespace treenity {
 
 // Consumers indexed by key prefix. One instance per topic.
 // Not thread-safe: the owner must lock around every access.
 class PrefixTrie {
 public:
-	void insert(const std::string &prefix, const std::string &client_identifier);
+	// Rejects a prefix longer than any possible key.
+	[[nodiscard]] bool insert(const std::string &prefix, const std::string &client_identifier);
 	bool remove(const std::string &prefix, const std::string &client_identifier);
 	// Every consumer whose prefix is a prefix of key.
 	std::vector<std::string> match(const std::string &key) const;
