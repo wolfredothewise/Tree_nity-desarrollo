@@ -1,3 +1,7 @@
+/**
+ * @file prefix_trie_test.cpp
+ * @brief Unit tests of PrefixTrie.
+ */
 #include <algorithm>
 #include <gtest/gtest.h>
 
@@ -6,21 +10,24 @@
 using treenity::PrefixTrie;
 using Identifier_List = std::vector<std::string>;
 
+/// Sorts the identifiers so comparisons ignore the order.
 static Identifier_List sorted(Identifier_List identifiers) {
 	std::sort(identifiers.begin(), identifiers.end());
 	return identifiers;
 }
 
+/// A prefix matches itself and longer keys, never shorter or different ones.
 TEST(PrefixTrie, ExactPrefixAndNoMatch) {
 	PrefixTrie prefix_trie;
 	ASSERT_TRUE(prefix_trie.insert("user", "c"));
 	EXPECT_EQ(prefix_trie.match("user"), Identifier_List{"c"});
 	EXPECT_EQ(prefix_trie.match("user.login"), Identifier_List{"c"});
 	EXPECT_TRUE(prefix_trie.match("admin").empty());
-	EXPECT_TRUE(prefix_trie.match("use").empty()); // key shorter than prefix
+	EXPECT_TRUE(prefix_trie.match("use").empty());
 	EXPECT_TRUE(prefix_trie.match("").empty());
 }
 
+/// An empty prefix receives every key, including the empty one.
 TEST(PrefixTrie, WildcardGetsEverything) {
 	PrefixTrie prefix_trie;
 	ASSERT_TRUE(prefix_trie.insert("", "all"));
@@ -28,6 +35,7 @@ TEST(PrefixTrie, WildcardGetsEverything) {
 	EXPECT_EQ(prefix_trie.match(""), Identifier_List{"all"});
 }
 
+/// Nested and shared prefixes are all collected.
 TEST(PrefixTrie, MixedAndSharedPrefixes) {
 	PrefixTrie prefix_trie;
 	ASSERT_TRUE(prefix_trie.insert("", "all"));
@@ -39,6 +47,7 @@ TEST(PrefixTrie, MixedAndSharedPrefixes) {
 	EXPECT_EQ(sorted(prefix_trie.match("user.delete")), (Identifier_List{"all", "u1", "u2"}));
 }
 
+/// Removing a consumer keeps the others and leaves no empty branches.
 TEST(PrefixTrie, RemoveAndPrune) {
 	PrefixTrie prefix_trie;
 	EXPECT_TRUE(prefix_trie.empty());
@@ -52,6 +61,7 @@ TEST(PrefixTrie, RemoveAndPrune) {
 	EXPECT_TRUE(prefix_trie.empty());
 }
 
+/// Prefixes containing null and high bytes work.
 TEST(PrefixTrie, BinaryKeys) {
 	PrefixTrie prefix_trie;
 	const std::string prefix("\x00\xff", 2);
@@ -59,6 +69,7 @@ TEST(PrefixTrie, BinaryKeys) {
 	EXPECT_EQ(prefix_trie.match(prefix + "tail"), Identifier_List{"bin"});
 }
 
+/// 10 000 prefixes can be inserted, matched and removed.
 TEST(PrefixTrie, LargeScale) {
 	PrefixTrie prefix_trie;
 	for (int number = 0; number < 10000; ++number)
@@ -69,6 +80,7 @@ TEST(PrefixTrie, LargeScale) {
 	EXPECT_TRUE(prefix_trie.empty());
 }
 
+/// A prefix longer than the payload limit is not stored.
 TEST(PrefixTrie, RejectsOversizedPrefix) {
 	PrefixTrie prefix_trie;
 	EXPECT_FALSE(prefix_trie.insert(std::string(treenity::maximum_payload_size + 1, 'a'), "client"));

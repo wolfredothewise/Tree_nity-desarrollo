@@ -7,17 +7,14 @@ namespace treenity {
 
 ClientMap::ClientMap(std::size_t initial_bucket_count, double maximum_load_factor)
 	: bucket_list_(initial_bucket_count ? initial_bucket_count : 1),
-	// A factor of zero or less would double the table on every insertion.
 	maximum_load_factor_(maximum_load_factor > 0.0 ? maximum_load_factor : 0.75) {}
 
-// Unlinks chains iteratively so a long chain cannot overflow the stack.
 ClientMap::~ClientMap() {
 	for (auto &head : bucket_list_)
 		while (head)
 			head = std::move(head->next);
 }
 
-// FNV-1a, 64 bits: short, fast and well spread for small ASCII identifiers.
 std::size_t ClientMap::compute_hash(const std::string &identifier) {
 	std::uint64_t hash_value = 14695981039346656037ULL;
 	for (unsigned char character : identifier) {
@@ -73,7 +70,6 @@ bool ClientMap::erase(const std::string &identifier) {
 	return false;
 }
 
-// Doubles the table and relinks the same nodes, so pointers stay valid.
 void ClientMap::grow_bucket_list() {
 	std::vector<std::unique_ptr<Node>> previous_bucket_list(bucket_list_.size() * 2);
 	previous_bucket_list.swap(bucket_list_);
@@ -88,4 +84,4 @@ void ClientMap::grow_bucket_list() {
 	}
 }
 
-} // namespace treenity
+}

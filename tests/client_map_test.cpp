@@ -1,3 +1,7 @@
+/**
+ * @file client_map_test.cpp
+ * @brief Unit tests of ClientMap.
+ */
 #include <gtest/gtest.h>
 
 #include "core/client_map.hpp"
@@ -6,6 +10,7 @@ using treenity::ClientInfo;
 using treenity::ClientMap;
 using treenity::InsertionResult;
 
+/// Builds a client with a valid topic for the tests.
 static ClientInfo make_client_information(const std::string &identifier, std::uint32_t offset = 0) {
 	ClientInfo client_information;
 	client_information.identifier = identifier;
@@ -14,6 +19,7 @@ static ClientInfo make_client_information(const std::string &identifier, std::ui
 	return client_information;
 }
 
+/// Lookups and removals on an empty map fail safely.
 TEST(ClientMap, EmptyMap) {
 	ClientMap client_map;
 	EXPECT_EQ(client_map.size(), 0u);
@@ -21,6 +27,7 @@ TEST(ClientMap, EmptyMap) {
 	EXPECT_FALSE(client_map.erase("nobody"));
 }
 
+/// A second insertion with the same name overwrites the entry.
 TEST(ClientMap, UpsertReplaces) {
 	ClientMap client_map;
 	EXPECT_EQ(client_map.insert_or_replace(make_client_information("a", 1)), InsertionResult::inserted);
@@ -30,17 +37,19 @@ TEST(ClientMap, UpsertReplaces) {
 	EXPECT_EQ(client_map.size(), 1u);
 }
 
+/// With a single bucket, removing from the middle of the chain keeps the rest.
 TEST(ClientMap, ChainedCollisions) {
-	ClientMap client_map(1, 1000.0); // one bucket: everything collides
+	ClientMap client_map(1, 1000.0);
 	for (const char *identifier : {"a", "b", "c"})
 		ASSERT_EQ(client_map.insert_or_replace(make_client_information(identifier)), InsertionResult::inserted);
-	EXPECT_TRUE(client_map.erase("b")); // middle of the chain
+	EXPECT_TRUE(client_map.erase("b"));
 	EXPECT_NE(client_map.find("a"), nullptr);
 	EXPECT_EQ(client_map.find("b"), nullptr);
 	EXPECT_NE(client_map.find("c"), nullptr);
 	EXPECT_EQ(client_map.size(), 2u);
 }
 
+/// Growing to 10 000 clients keeps every entry and earlier pointers.
 TEST(ClientMap, GrowthKeepsEntriesAndPointers) {
 	ClientMap client_map(2);
 	ASSERT_EQ(client_map.insert_or_replace(make_client_information("first", 42)), InsertionResult::inserted);
@@ -56,6 +65,7 @@ TEST(ClientMap, GrowthKeepsEntriesAndPointers) {
 	}
 }
 
+/// Empty, too long or forbidden names are not stored.
 TEST(ClientMap, RejectsInvalidNames) {
 	ClientMap client_map;
 	for (const std::string &identifier : {std::string(), std::string(33, 'a'), std::string("a b"), std::string("a/b")})

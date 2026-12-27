@@ -5,7 +5,6 @@
 namespace treenity {
 
 bool PrefixTrie::insert(const std::string &prefix, const std::string &client_identifier) {
-	// Bounding the depth also bounds the recursion that frees the nodes.
 	if (prefix.size() > maximum_payload_size || !is_valid_name(client_identifier))
 		return false;
 	if (prefix.empty()) {
@@ -39,7 +38,6 @@ bool PrefixTrie::remove(const std::string &prefix, const std::string &client_ide
 	if (node->clients.erase(client_identifier) == 0)
 		return false;
 
-	// Prune the branches that no longer lead to any consumer.
 	for (auto iterator = path.rbegin(); iterator != path.rend(); ++iterator) {
 		const Node &child = *iterator->first->children.at(iterator->second);
 		if (!child.clients.empty() || !child.children.empty())
@@ -66,4 +64,4 @@ bool PrefixTrie::empty() const {
 	return wildcard_clients_.empty() && root_node_.children.empty();
 }
 
-} // namespace treenity
+}

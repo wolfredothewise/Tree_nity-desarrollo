@@ -29,4 +29,4 @@ std::string client_information_to_json(const ClientInfo &client_information) {
 		",\"ipc\":" + quote_json_string(client_information.inter_process_communication_path) + "}";
 }
 
-} // namespace treenity
+}
